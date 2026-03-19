@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpticCorrect Pro v4.0 | Ultimate</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #020617;
+            --panel-bg: #0f172a;
+            --accent: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.5);
+        }
+        body { 
+            background-color: var(--bg-deep); 
+            color: #f8fafc; 
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .glass-panel { background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.05); }
+        .control-card { background: #1e293b; padding: 1.25rem; border-radius: 1rem; border: 1px solid rgba(255,255,255,0.03); box-shadow: 0 4px 20px rgba(0,0,0,0.2); transition: all 0.3s ease; }
+        .control-card:hover { border-color: rgba(59, 130, 246, 0.3); }
+        
+        input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; height: 4px; border-radius: 2px; appearance: none; background: #334155; }
+        input[type=range]::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; background: #fff; border-radius: 50%; cursor: pointer; border: 2px solid var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
+        
+        .val-display { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: #60a5fa; background: #020617; padding: 2px 6px; border-radius: 4px; min-width: 50px; text-align: center; }
+        
+        .canvas-container { position: relative; background: radial-gradient(circle, #1e293b 0%, #020617 100%); overflow: hidden; border-radius: 1.5rem; box-shadow: inset 0 0 100px rgba(0,0,0,0.5); }
+        .grid-overlay { pointer-events: none; position: absolute; inset: 0; opacity: 0.3; background-image: linear-gradient(#3b82f6 1px, transparent 1px), linear-gradient(90deg, #3b82f6 1px, transparent 1px); background-size: 40px 40px; transition: opacity 0.3s; }
+        
+        .badge-pro { background: linear-gradient(90deg, #3b82f6, #8b5cf6); color: white; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+        
+        /* Animation de chargement */
+        .loader { width: 20px; height: 20px; border: 2px solid #334155; border-top-color: #3b82f6; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+    <!-- Barre de Navigation -->
+    <nav class="flex items-center justify-between px-6 py-4 glass-panel z-50">
+        <div class="flex items-center gap-4">
+            <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+            </div>
+            <div>
+                <h1 class="text-lg font-extrabold tracking-tight">OPTICCORRECT <span class="badge-pro">MAX v4.0</span></h1>
+                <p class="text-[10px] text-slate-400 font-medium uppercase tracking-[0.2em]">High-Precision Optical Correction Engine</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-3">
+            <div id="processingIndicator" class="flex items-center gap-2 px-3 py-1 bg-slate-800 rounded-full hidden">
+                <div class="loader"></div>
+                <span class="text-[10px] font-bold text-blue-400 uppercase">Calcul en cours...</span>
+            </div>
+            <label for="imgUpload" class="px-5 py-2 bg-white text-slate-900 text-xs font-bold rounded-full hover:bg-blue-50 transition cursor-pointer shadow-xl">
+                IMPORTER IMAGE
+            </label>
+            <input type="file" id="imgUpload" accept="image/*" class="hidden">
+        </div>
+    </nav>
+
+    <div class="flex flex-1 overflow-hidden p-6 gap-6">
+        <!-- Barre Latérale Contrôles -->
+        <aside class="w-80 flex flex-col gap-4 overflow-y-auto custom-scrollbar pr-2">
+            
+            <!-- Section : Correction de Lentille -->
+            <div class="control-card">
+                <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> Correction de Lentille
+                </h3>
+                <div class="space-y-4">
+                    <div class="control-item">
+                        <div class="flex justify-between mb-2"><span class="text-xs font-semibold">Distorsion Radiale (K1)</span><span id="k1Val" class="val-display">0.000</span></div>
+                        <input type="range" id="k1" min="-1.5" max="1.5" step="0.001" value="0">
+                    </div>
+                    <div class="control-item">
+                        <div class="flex justify-between mb-2"><span class="text-xs font-semibold">Bords Extrêmes (K2)</span><span id="k2Val" class="val-display">0.000</span></div>
+                        <input type="range" id="k2" min="-1" max="1" step="0.001" value="0">
+                    </div>
+                    <div class="control-item">
+                        <div class="flex justify-between mb-2"><span class="text-xs font-semibold">Correction X/Y (Aspect)</span><span id="aspectVal" class="val-display">1.000</span></div>
+                        <input type="range" id="aspect" min="0.5" max="1.5" step="0.001" value="1.0">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section : Géométrie & Perspective -->
+            <div class="control-card">
+                <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Perspective & Shift
+                </h3>
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <span class="text-[10px] font-bold text-slate-500 block mb-1">TILT X</span>
+                            <input type="range" id="tiltX" min="-0.2" max="0.2" step="0.001" value="0">
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-bold text-slate-500 block mb-1">TILT Y</span>
+                            <input type="range" id="tiltY" min="-0.2" max="0.2" step="0.001" value="0">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <span class="text-[10px] font-bold text-slate-500 block mb-1">DÉCALAGE X</span>
+                            <input type="range" id="cx" min="-0.5" max="0.5" step="0.001" value="0">
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-bold text-slate-500 block mb-1">DÉCALAGE Y</span>
+                            <input type="range" id="cy" min="-0.5" max="0.5" step="0.001" value="0">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section : Paramètres de Sortie -->
+            <div class="control-card">
+                <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">Mise à l'échelle</h3>
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold">Zoom</span>
+                        <span id="scaleVal" class="val-display">1.00</span>
+                    </div>
+                    <input type="range" id="scale" min="0.1" max="3" step="0.01" value="1.0">
+                    
+                    <div class="flex items-center gap-3 pt-2">
+                        <input type="checkbox" id="autoCrop" class="w-4 h-4 rounded border-slate-700 bg-slate-900 text-blue-600 focus:ring-0">
+                        <label for="autoCrop" class="text-[11px] font-semibold text-slate-300">Zoom intelligent (Auto-crop)</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-auto space-y-3">
+                <div class="flex gap-2">
+                    <button id="resetAll" class="flex-1 py-3 bg-slate-800 hover:bg-red-900/20 hover:text-red-400 text-slate-400 text-[10px] font-black uppercase rounded-xl border border-white/5 transition">Réinitialiser</button>
+                    <button id="showOriginal" class="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-black uppercase rounded-xl border border-white/5 transition">Comparer</button>
+                </div>
+                <button id="downloadImg" class="w-full py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-[11px] font-black uppercase rounded-2xl shadow-2xl shadow-blue-500/20 transition-all active:scale-[0.98]">Exporter l'image traitée</button>
+            </div>
+        </aside>
+
+        <!-- Zone de Rendu Centrale -->
+        <div class="flex-1 flex flex-col gap-4">
+            <div class="canvas-container flex-1 flex items-center justify-center p-8">
+                <canvas id="mainCanvas" class="hidden shadow-2xl max-h-full max-w-full"></canvas>
+                <div id="gridOverlay" class="grid-overlay hidden"></div>
+                
+                <!-- Splash Screen -->
+                <div id="splash" class="text-center">
+                    <div class="w-24 h-24 bg-slate-800 rounded-[2.5rem] flex items-center justify-center mx-auto mb-6 border border-white/5 shadow-2xl">
+                        <svg class="w-10 h-10 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                    </div>
+                    <h2 class="text-xl font-bold text-white mb-2">Aucune image active</h2>
+                    <p class="text-slate-500 text-sm">Glissez un fichier ou utilisez le bouton d'importation</p>
+                </div>
+            </div>
+
+            <!-- Barre d'outils secondaire -->
+            <div class="h-14 glass-panel rounded-2xl flex items-center justify-between px-6 border border-white/5">
+                <div class="flex gap-6">
+                    <label class="flex items-center gap-2 cursor-pointer group">
+                        <input type="checkbox" id="toggleGrid" class="hidden">
+                        <span class="w-2 h-2 rounded-full bg-slate-600 group-hover:bg-blue-400 transition" id="gridDot"></span>
+                        <span class="text-[10px] font-bold text-slate-400 uppercase">Grille</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer group">
+                        <input type="checkbox" id="toggleEdges" class="hidden">
+                        <span class="w-2 h-2 rounded-full bg-slate-600 group-hover:bg-purple-400 transition" id="edgeDot"></span>
+                        <span class="text-[10px] font-bold text-slate-400 uppercase">Contours</span>
+                    </label>
+                </div>
+                <div class="flex items-center gap-4 text-mono text-[10px] font-bold text-slate-500">
+                    <span id="imgRes">-- x --</span>
+                    <span class="w-1 h-1 bg-slate-700 rounded-full"></span>
+                    <span id="processTime">0.0 ms</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d', { alpha: false });
+        const imgUpload = document.getElementById('imgUpload');
+        const splash = document.getElementById('splash');
+        const gridOverlay = document.getElementById('gridOverlay');
+        const processingIndicator = document.getElementById('processingIndicator');
+        const processTime = document.getElementById('processTime');
+
+        let originalImg = null;
+        let sourceData = null;
+        let isWorking = false;
+        let isComparing = false;
+
+        const ui = {
+            k1: document.getElementById('k1'),
+            k2: document.getElementById('k2'),
+            aspect: document.getElementById('aspect'),
+            tiltX: document.getElementById('tiltX'),
+            tiltY: document.getElementById('tiltY'),
+            cx: document.getElementById('cx'),
+            cy: document.getElementById('cy'),
+            scale: document.getElementById('scale'),
+            autoCrop: document.getElementById('autoCrop'),
+            toggleGrid: document.getElementById('toggleGrid'),
+            toggleEdges: document.getElementById('toggleEdges')
+        };
+
+        const labels = {
+            k1: document.getElementById('k1Val'),
+            k2: document.getElementById('k2Val'),
+            aspect: document.getElementById('aspectVal'),
+            scale: document.getElementById('scaleVal')
+        };
+
+        // Chargement Image
+        imgUpload.onchange = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    originalImg = img;
+                    setupCanvas();
+                    render();
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        function setupCanvas() {
+            splash.classList.add('hidden');
+            canvas.classList.remove('hidden');
+            document.getElementById('imgRes').textContent = `${originalImg.width} x ${originalImg.height}`;
+            
+            canvas.width = originalImg.width;
+            canvas.height = originalImg.height;
+            
+            const off = new OffscreenCanvas(canvas.width, canvas.height);
+            const oCtx = off.getContext('2d');
+            oCtx.drawImage(originalImg, 0, 0);
+            sourceData = oCtx.getImageData(0, 0, canvas.width, canvas.height).data;
+        }
+
+        // Logic de Rendu optimisée
+        function render() {
+            if (!originalImg || isWorking || isComparing) return;
+            
+            isWorking = true;
+            processingIndicator.classList.remove('hidden');
+            const startTime = performance.now();
+
+            const w = canvas.width;
+            const h = canvas.height;
+            const output = ctx.createImageData(w, h);
+            const outData = output.data;
+
+            // Paramètres
+            const k1 = parseFloat(ui.k1.value);
+            const k2 = parseFloat(ui.k2.value);
+            const aspect = parseFloat(ui.aspect.value);
+            const tx = parseFloat(ui.tiltX.value);
+            const ty = parseFloat(ui.tiltY.value);
+            const cX_off = parseFloat(ui.cx.value);
+            const cY_off = parseFloat(ui.cy.value);
+            let zoom = parseFloat(ui.scale.value);
+
+            // Auto-crop logic : calcul automatique du zoom si activé
+            if (ui.autoCrop.checked) {
+                // On estime le facteur de zoom nécessaire pour couvrir les bords vides créés par k1
+                const edgeDist = Math.abs(k1) * 0.4;
+                zoom = Math.max(zoom, 1.0 + edgeDist);
+            }
+
+            const center_x = w * (0.5 + cX_off);
+            const center_y = h * (0.5 + cY_off);
+            const diag = Math.sqrt(center_x * center_x + center_y * center_y);
+
+            // Filtre de contours
+            const showEdges = ui.toggleEdges.checked;
+
+            for (let y = 0; y < h; y++) {
+                const ynorm = (y - center_y) / diag;
+                const row = y * w * 4;
+
+                for (let x = 0; x < w; x++) {
+                    const xnorm = ((x - center_x) / diag) * aspect;
+                    
+                    const r2 = xnorm * xnorm + ynorm * ynorm;
+                    const r4 = r2 * r2;
+
+                    // Modèle Brown-Conrady Radial
+                    const distortion = 1 + k1 * r2 + k2 * r4;
+                    
+                    // Perspective Shift
+                    const px = xnorm * distortion + tx * r2;
+                    const py = ynorm * distortion + ty * r2;
+
+                    // Map vers coordonnées source
+                    const sx = (px / (zoom * aspect)) * diag + center_x;
+                    const sy = (py / zoom) * diag + center_y;
+
+                    const targetIdx = row + x * 4;
+
+                    if (sx >= 0 && sx < w - 1 && sy >= 0 && sy < h - 1) {
+                        const ix = sx | 0;
+                        const iy = sy | 0;
+                        const dx = sx - ix;
+                        const dy = sy - iy;
+
+                        const idx00 = (iy * w + ix) * 4;
+                        const idx10 = (iy * w + (ix + 1)) * 4;
+                        const idx01 = ((iy + 1) * w + ix) * 4;
+                        const idx11 = ((iy + 1) * w + (ix + 1)) * 4;
+
+                        // Interpolation bilinéaire haute vitesse
+                        const w00 = (1 - dx) * (1 - dy);
+                        const w10 = dx * (1 - dy);
+                        const w01 = (1 - dx) * dy;
+                        const w11 = dx * dy;
+
+                        for (let c = 0; c < 3; c++) {
+                            let val = sourceData[idx00 + c] * w00 + sourceData[idx10 + c] * w10 +
+                                      sourceData[idx01 + c] * w01 + sourceData[idx11 + c] * w11;
+                            
+                            // Effet contours (optionnel)
+                            if (showEdges && x % 2 === 0) val = val * 0.8 + 50;
+                            
+                            outData[targetIdx + c] = val;
+                        }
+                        outData[targetIdx + 3] = 255;
+                    } else {
+                        outData[targetIdx + 3] = 0; 
+                    }
+                }
+            }
+
+            ctx.putImageData(output, 0, 0);
+            processTime.textContent = (performance.now() - startTime).toFixed(1) + " ms";
+            processingIndicator.classList.add('hidden');
+            isWorking = false;
+        }
+
+        // Event Listeners
+        Object.keys(ui).forEach(key => {
+            ui[key].oninput = () => {
+                if (labels[key]) labels[key].textContent = parseFloat(ui[key].value).toFixed(3);
+                render();
+            };
+            ui[key].onchange = render;
+        });
+
+        document.getElementById('resetAll').onclick = () => {
+            Object.keys(ui).forEach(key => {
+                if(ui[key].type === 'range') ui[key].value = (key === 'scale' || key === 'aspect' ? 1.0 : 0);
+                if(ui[key].type === 'checkbox') ui[key].checked = false;
+                if (labels[key]) labels[key].textContent = parseFloat(ui[key].value).toFixed(3);
+            });
+            render();
+        };
+
+        const compBtn = document.getElementById('showOriginal');
+        compBtn.onmousedown = () => {
+            if(!originalImg) return;
+            isComparing = true;
+            canvas.style.opacity = "0.3";
+            ctx.drawImage(originalImg, 0, 0);
+        };
+        compBtn.onmouseup = compBtn.onmouseleave = () => {
+            if(!isComparing) return;
+            isComparing = false;
+            canvas.style.opacity = "1";
+            render();
+        };
+
+        ui.toggleGrid.onchange = () => {
+            gridOverlay.classList.toggle('hidden', !ui.toggleGrid.checked);
+            document.getElementById('gridDot').className = ui.toggleGrid.checked ? "w-2 h-2 rounded-full bg-blue-400 shadow-[0_0_8px_#3b82f6]" : "w-2 h-2 rounded-full bg-slate-600";
+        };
+
+        ui.toggleEdges.onchange = () => {
+            document.getElementById('edgeDot').className = ui.toggleEdges.checked ? "w-2 h-2 rounded-full bg-purple-400 shadow-[0_0_8px_#8b5cf6]" : "w-2 h-2 rounded-full bg-slate-600";
+            render();
+        };
+
+        document.getElementById('downloadImg').onclick = () => {
+            if(!originalImg) return;
+            const link = document.createElement('a');
+            link.download = `opticcorrect_pro_${Date.now()}.png`;
+            link.href = canvas.toDataURL('image/png', 1.0);
+            link.click();
+        };
+
+        // Drag & Drop
+        window.addEventListener('dragover', e => e.preventDefault());
+        window.addEventListener('drop', e => {
+            e.preventDefault();
+            const file = e.dataTransfer.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => { originalImg = img; setupCanvas(); render(); };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+    </script>
+</body>
+</html>
